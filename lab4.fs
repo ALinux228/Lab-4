@@ -1,4 +1,4 @@
-﻿open System
+open System
 
 type 't btree =
     | Node of 't * 't btree * 't btree
@@ -27,7 +27,7 @@ let rec insert t x =
 let spaces n = 
     List.fold (fun s _ -> s+"  ") "" [0..n]
 
-let print_tree T = 
+let printTree T = 
     let rec preorder node level =
         match node with
         | Nil -> ()
@@ -50,6 +50,27 @@ let rec formNum tree format =
              formNum left format, 
              formNum right format)
 
+// Функция для сравнения сумм с использованием iterh
+let sumTree tree =
+    let rec collectRes node (evenAcc, oddAcc) =
+        match node with
+        | Nil -> (evenAcc, oddAcc)
+        | Node(value, left, right) ->
+            // Обрабатываем текущий узел
+            let newEven, newOdd = 
+                if value % 2 = 0 then
+                    (evenAcc + value, oddAcc)
+                else
+                    (evenAcc, oddAcc + value)
+            
+            // Обрабатываем левое и правое поддеревья
+            let leftEven, leftOdd = collectRes left (newEven, newOdd)
+            collectRes right (leftEven, leftOdd)
+
+    let evenSum, oddSum = collectRes tree (0, 0)
+    
+    (evenSum, oddSum)
+
 
 [<EntryPoint>]
 let main args =
@@ -66,7 +87,16 @@ let main args =
     let binTree = A |> List.fold insert Nil  // Сворачиваем список в дерево
 
     printfn "\nИсходное дерево: "
-    print_tree binTree
+    printTree binTree
+
+    let evenSum, oddSum = sumTree binTree
+
+    if evenSum > oddSum then
+        printfn "Сумма четных чисел (%d) больше суммы нечетных (%d)" evenSum oddSum
+    elif oddSum > evenSum then
+        printfn "Сумма нечетных чисел (%d) больше суммы четных (%d)" oddSum evenSum
+    else
+        printfn "Суммы равны (%d)" evenSum
 
     printfn "\nВведите символ для добавления к числам:"
     let input = Console.ReadLine()
@@ -79,7 +109,7 @@ let main args =
     let formTree = formNum binTree (fun n -> string symbol + string n)
     
     printfn "\nДерево после добавления символа '%c': " symbol
-    print_tree formTree
+    printTree formTree
 
     0
     
