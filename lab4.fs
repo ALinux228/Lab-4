@@ -92,9 +92,13 @@ let main args =
     let evenSum, oddSum = sumTree binTree
 
     if evenSum > oddSum then
-        printfn "Сумма четных чисел (%d) больше суммы нечетных (%d)" evenSum oddSum
+        printfn "Сумма четных (%d) больше нечетных (%d)" 
+            evenSum 
+            oddSum
     elif oddSum > evenSum then
-        printfn "Сумма нечетных чисел (%d) больше суммы четных (%d)" oddSum evenSum
+        printfn "Сумма нечетных (%d) больше четных (%d)" 
+            oddSum 
+            evenSum
     else
         printfn "Суммы равны (%d)" evenSum
 
