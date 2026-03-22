@@ -4,6 +4,23 @@ type 't btree =
     | Node of 't * 't btree * 't btree
     | Nil
 
+// Map
+let rec map f tree =
+    match tree with
+    | Nil -> Nil
+    | Node(value, left, right) ->
+        Node(f value, map f left, map f right)
+
+// Fold
+let rec fold f acc tree =
+    match tree with
+    | Nil -> acc
+    | Node(value, left, right) ->
+        let accLeft = fold f acc left
+        let accMid = f accLeft value
+        let accRight = fold f accMid right
+        accRight
+
 let iterh trav f t =
     let rec tr t h =
         match t with
@@ -21,8 +38,10 @@ let rec insert t x =
     match t with
     | Nil -> Node(x,Nil,Nil)
     | Node(z,L,R) -> 
-        if x<z then Node(z, insert L x, R)    // Влево
-        else Node(z, L, insert R x)           // Вправо
+        if x<z then 
+            Node(z, insert L x, R)    // Влево
+        else 
+            Node(z, L, insert R x)    // Вправо
 
 let spaces n = 
     List.fold (fun s _ -> s+"  ") "" [0..n]
@@ -32,7 +51,7 @@ let printTree T =
         match node with
         | Nil -> ()
         | Node(value, left, right) ->
-            // Выводим текущий узел с количеством пробелов = уровень
+            // Выводим текущий узел с кол-вом пробелов: уровень
             printfn "%s%A" (spaces level) value
             // Рекурсивно выводим левое и правое поддеревья
             preorder left (level + 1)
@@ -41,40 +60,26 @@ let printTree T =
     preorder T 0
     printfn ""
 
-// Преобразование чисел в строки
-let rec formNum tree format =
-    match tree with
-    | Nil -> Nil
-    | Node(value, left, right) ->
-        Node(format value, 
-             formNum left format, 
-             formNum right format)
-
-// Функция для сравнения сумм с использованием iterh
-let sumTree tree =
-    let rec collectRes node (evenAcc, oddAcc) =
-        match node with
-        | Nil -> (evenAcc, oddAcc)
-        | Node(value, left, right) ->
-            // Обрабатываем текущий узел
-            let newEven, newOdd = 
-                if value % 2 = 0 then
-                    (evenAcc + value, oddAcc)
-                else
-                    (evenAcc, oddAcc + value)
-            
-            // Обрабатываем левое и правое поддеревья
-            let leftEven, leftOdd = collectRes left (newEven, newOdd)
-            collectRes right (leftEven, leftOdd)
-
-    let evenSum, oddSum = collectRes tree (0, 0)
+let compareSums tree =
+    let (evenSum, oddSum) = 
+        fold (fun (even, odd) value ->
+            if value % 2 = 0 then
+                (even + value, odd)
+            else
+                (even, odd + value)
+        ) (0, 0) tree
     
-    (evenSum, oddSum)
-
+    if evenSum > oddSum then
+        printfn "Сумма четных чисел (%d) 
+        больше суммы нечетных (%d)" evenSum oddSum
+    elif oddSum > evenSum then
+        printfn "Сумма нечетных чисел (%d) 
+        больше суммы четных (%d)" oddSum evenSum
+    else
+        printfn "Суммы равны (%d)" evenSum
 
 [<EntryPoint>]
 let main args =
-    
     let A =
         [
             let r = new Random()                  
@@ -84,25 +89,28 @@ let main args =
                 yield r.Next(-200, 200)             
         ]
     
-    let binTree = A |> List.fold insert Nil  // Сворачиваем список в дерево
+    let binTree = A |> List.fold insert Nil
 
-    printfn "\nИсходное дерево: "
+    printfn "\nИсходное дерево чисел: "
     printTree binTree
 
-    let evenSum, oddSum = sumTree binTree
+    compareSums binTree
 
-    if evenSum > oddSum then
-        printfn "Сумма четных (%d) больше нечетных (%d)" 
-            evenSum 
-            oddSum
-    elif oddSum > evenSum then
-        printfn "Сумма нечетных (%d) больше четных (%d)" 
-            oddSum 
-            evenSum
-    else
-        printfn "Суммы равны (%d)" evenSum
+    printfn "\nВведите строки для создания дерева:"
+    printfn "Введите количество строк: "
+    let m = Console.ReadLine() |> Convert.ToInt32
+    
+    let stringList = 
+        [ for i in 1..m do
+            printfn "Введите строку %d:" i
+            yield Console.ReadLine() ]
+    
+    let stringTree = stringList |> List.fold insert Nil
+    
+    printfn "\nИсходное дерево строк: "
+    printTree stringTree
 
-    printfn "\nВведите символ для добавления к числам:"
+    printfn "\nВведите символ для добавления к строкам:"
     let input = Console.ReadLine()
     
     let symbol = 
@@ -110,10 +118,11 @@ let main args =
         | null | "" -> ' '
         | _ -> input.[0]
     
-    let formTree = formNum binTree (fun n -> string symbol + string n)
+    let modifiedTree = map (fun str -> 
+        string symbol + str) stringTree
     
-    printfn "\nДерево после добавления символа '%c': " symbol
-    printTree formTree
+    printfn "\nДерево после добавления символа 
+    '%c' в начало каждой строки: " symbol
+    printTree modifiedTree
 
     0
-    
